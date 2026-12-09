@@ -165,8 +165,8 @@
 
     titulo("Inicio y pestañas");
     await prueba("El módulo abre en «¿Qué quieres hacer?» con sus opciones", () => E.vista === "inicio" && qa(".paes-ini-op").length >= 5);
-    await prueba("Quedan ocho pestañas (Inicio, Subir CL y M1, Trabajar un curso, Resultados, Revisión, Clavijeros, Editor de PDF, Configuración)", () => qa(".paes-vistas > button").length === 8);
-    for (const v of ["subir", "curso", "resultados", "revision", "clavijeros", "editor", "config", "carpetas", "papelera", "acciones", "inicio"]) {
+    await prueba("Quedan nueve pestañas (Inicio, Subir CL y M1, Trabajar un curso, Resultados, Estadísticas, Revisión, Clavijeros, Editor de PDF, Configuración)", () => qa(".paes-vistas > button").length === 9);
+    for (const v of ["subir", "curso", "resultados", "estadisticas", "revision", "clavijeros", "editor", "config", "carpetas", "papelera", "acciones", "inicio"]) {
       await prueba(`La pantalla «${v}» se abre sin errores`, async () => {
         const antes = erroresApp.length;
         if (v === "carpetas" || v === "papelera" || v === "acciones") await clic('.paes-vistas [data-vista="config"]');
@@ -911,6 +911,25 @@
       h.estudianteId = quien;
       await clic('[data-vista="resultados"]');
       return naranjo && hay && erroresApp.length === antes;
+    });
+
+    await prueba("📊 Estadísticas: cuenta los ensayos por prueba y en conjunto, y al pinchar un colegio lista a sus estudiantes de mayor a menor", async () => {
+      const antes = erroresApp.length;
+      await clic('[data-vista="estadisticas"]');
+      const kpis = qa(".paes-est-kpi");
+      if (!kpis.length || !q(".paes-est-kpi.total")) return false;
+      const total = Number(q(".paes-est-kpi.total > b").textContent);
+      const porPrueba = qa(".paes-est-kpi:not(.total) > b").reduce((a, b) => a + Number(b.textContent), 0);
+      const det = q("details.paes-est-det");
+      if (!det) return false;
+      det.open = true;
+      await espera(400);
+      const abierto = q("details.paes-est-det");
+      const puntajes = qa("details.paes-est-det[open] tbody tr td:nth-child(4)").map((td) => Number(td.textContent.replace(/\./g, "")) || -1);
+      const ordenados = puntajes.length > 0 && puntajes.every((v, i) => !i || puntajes[i - 1] >= v);
+      abierto.open = false;
+      await espera(200);
+      return total === porPrueba && ordenados && erroresApp.length === antes;
     });
 
     titulo("Errores");

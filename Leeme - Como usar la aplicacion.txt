@@ -562,6 +562,16 @@ El trabajo va en cinco pasos:
      resultados del ensayo y de su informe. Pregunta si estás seguro (sin escribir
      nada) y se puede deshacer y rehacer con "↩ Deshacer" / "↪ Rehacer". El
      estudiante sigue en la lista del curso.
+   - Pestaña "📊 Estadísticas" (estadísticas globales de todos los colegios):
+     · Ensayos aplicados: cuántos de CL, cuántos de M1 y el total en conjunto
+       (colegios, cursos, hojas corregidas, estudiantes distintos por RUT y cuántos
+       rindieron CL y M1). Un "ensayo aplicado" es una prueba rendida por un curso
+       con al menos una hoja corregida.
+     · Colegios y cursos que más solicitan (CL, M1, total y hojas), y por nivel.
+     · Mejor puntuados: eliges CL o M1 (nunca se mezclan) y ves los colegios y los
+       cursos ordenados por promedio de puntaje. Al pinchar uno aparece la lista
+       de sus estudiantes de mayor a menor puntaje. "*" = menos de 10 estudiantes
+       (promedio poco estable). Si hay varios años, se puede filtrar por año.
    - Semáforo en "Resultados guardados": cada curso muestra "🟢 Listo para entregar"
      o "🟠 Falta: …" (estudiantes sin identificar, estudiantes con 2 hojas, hojas de
      otra prueba), además del cuadro naranjo de hojas por revisar. Cada colegio

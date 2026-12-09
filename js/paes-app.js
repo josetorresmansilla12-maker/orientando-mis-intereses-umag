@@ -69,6 +69,10 @@
     formDisperso: false, // formulario «Agregar curso disperso»
     otraPrueba: false, // paso 3: formulario «Otra prueba»
     moverArchivo: null, // paso 3: archivo con el cuadro «Cambiar de prueba» abierto
+    estAnio: "", // 📊 Estadísticas: año elegido ("" = todos)
+    estPrueba: "CL", // y prueba de «Mejor puntuados»
+    estAbiertos: new Set(), // colegios o cursos desplegados con su lista de estudiantes
+    estTodosCursos: false,
     resMezcla: false, // «Resultados guardados»: pruebas juntas (true) o por separado
     fusionarEn: null, // «Resultados guardados»: curso con el cuadro «Fusionar» abierto
     transferirEn: null, // revisión: hoja con el cuadro «Transferir a otro curso» abierto
@@ -602,6 +606,14 @@
         const d = ev.target;
         if (!d.matches) return;
         if (d.matches("details.paes-colegio")) (d.open ? est.colegiosAbiertos.add(d.dataset.colegio) : est.colegiosAbiertos.delete(d.dataset.colegio));
+        else if (d.matches("details.paes-est-det")) {
+          const k = d.dataset.estClave;
+          const tenia = est.estAbiertos.has(k);
+          if (d.open) est.estAbiertos.add(k);
+          else est.estAbiertos.delete(k);
+          // la lista se arma solo al abrir (puede ser larga)
+          if (d.open && !tenia && !d.querySelector("table")) pintar();
+        }
         else if (d.matches("details.paes-res-curso") && d.dataset.cursoId) (d.open ? est.cursosAbiertos.add(d.dataset.cursoId) : est.cursosAbiertos.delete(d.dataset.cursoId));
       },
       true
@@ -847,7 +859,7 @@
       htmlVistas() +
       (est.vista === "curso"
         ? (est.importar ? htmlImportarKuder() : "") + htmlContexto() + htmlPasos() + `<div id="paes-panel">${htmlPanel()}</div>`
-        : `<div id="paes-panel">${VISTAS_DE_CONFIG.includes(est.vista) && est.vista !== "config" ? `<div class="acciones-form paes-volver-config"><button type="button" class="secundario chico" data-vista="config">← Volver a Configuración</button></div>` : ""}${est.vista === "inicio" ? htmlVistaInicio() : est.vista === "revision" ? htmlVistaRevision() : est.vista === "resultados" ? htmlVistaResultados() : est.vista === "clavijeros" ? htmlVistaClavijeros() : est.vista === "papelera" ? htmlVistaPapelera() : est.vista === "acciones" ? htmlVistaAcciones() : est.vista === "config" ? htmlVistaConfig() : est.vista === "editor" ? htmlVistaEditor() : est.vista === "subir" ? htmlVistaSubir() : htmlVistaCarpetas()}</div>`) +
+        : `<div id="paes-panel">${VISTAS_DE_CONFIG.includes(est.vista) && est.vista !== "config" ? `<div class="acciones-form paes-volver-config"><button type="button" class="secundario chico" data-vista="config">← Volver a Configuración</button></div>` : ""}${est.vista === "inicio" ? htmlVistaInicio() : est.vista === "revision" ? htmlVistaRevision() : est.vista === "resultados" ? htmlVistaResultados() : est.vista === "estadisticas" ? htmlVistaEstadisticas() : est.vista === "clavijeros" ? htmlVistaClavijeros() : est.vista === "papelera" ? htmlVistaPapelera() : est.vista === "acciones" ? htmlVistaAcciones() : est.vista === "config" ? htmlVistaConfig() : est.vista === "editor" ? htmlVistaEditor() : est.vista === "subir" ? htmlVistaSubir() : htmlVistaCarpetas()}</div>`) +
       `<div id="paes-visor" class="modal-overlay" style="display:none;"></div>`;
     global.scrollTo(0, y);
     if (est.vista === "editor") refrescarEditor();
@@ -4397,7 +4409,7 @@
   const VISTAS_DE_CONFIG = ["config", "carpetas", "papelera", "acciones"];
   function htmlVistas() {
     const b = (id, texto, activa) => `<button type="button" class="${(activa === undefined ? est.vista === id : activa) ? "" : "secundario"}" data-vista="${id}">${texto}</button>`;
-    return `<div class="paes-vistas">${b("inicio", "🏠 Inicio")}${b("subir", "📤 Subir CL y M1")}${b("curso", "📝 Trabajar un curso")}${b("resultados", "📁 Resultados guardados")}${b("revision", `🔎 Revisión${pendientesTotales() ? " (" + pendientesTotales() + ")" : ""}`)}${b("clavijeros", `🔑 Clavijeros subidos${est.clavijeros.length ? " (" + est.clavijeros.length + ")" : ""}`)}${b("editor", "✂️ Editor de PDF")}${b("config", `⚙️ Configuración${cuentaPapelera() ? " · papelera (" + cuentaPapelera() + ")" : ""}`, VISTAS_DE_CONFIG.includes(est.vista))}</div>`;
+    return `<div class="paes-vistas">${b("inicio", "🏠 Inicio")}${b("subir", "📤 Subir CL y M1")}${b("curso", "📝 Trabajar un curso")}${b("resultados", "📁 Resultados guardados")}${b("estadisticas", "📊 Estadísticas")}${b("revision", `🔎 Revisión${pendientesTotales() ? " (" + pendientesTotales() + ")" : ""}`)}${b("clavijeros", `🔑 Clavijeros subidos${est.clavijeros.length ? " (" + est.clavijeros.length + ")" : ""}`)}${b("editor", "✂️ Editor de PDF")}${b("config", `⚙️ Configuración${cuentaPapelera() ? " · papelera (" + cuentaPapelera() + ")" : ""}`, VISTAS_DE_CONFIG.includes(est.vista))}</div>`;
   }
 
   // ============================================================ REVISIÓN: todo lo pendiente
@@ -5065,6 +5077,175 @@
       });
       h += `</details>`;
     });
+    return h;
+  }
+
+  // ================= 📊 Estadísticas: lo aplicado y los resultados de todos los colegios
+  // Un «ensayo aplicado» es una prueba rendida por un curso (con al menos una hoja corregida).
+  // Los puntajes de CL y M1 nunca se mezclan: cada ranking es de una sola prueba.
+  function datosEstadisticas() {
+    const anio = est.estAnio || "";
+    const apl = [];
+    ordenarCursos(est.cursos)
+      .filter((c) => !anio || String(c.anio) === anio)
+      .forEach((c) =>
+        ensayosDelCurso(c.id).forEach((e) => {
+          const hojas = hojasDelEnsayo(e.id);
+          if (!hojas.some(vigente)) return;
+          apl.push({ curso: c, ensayo: e, clave: clavePrueba(e), res: L.resultadosEnsayo(e, hojas, cursoParaResultados(c, [e]).estudiantes) });
+        })
+      );
+    const pruebas = new Map();
+    apl.forEach((a) => {
+      if (!pruebas.has(a.clave)) pruebas.set(a.clave, { clave: a.clave, sigla: siglaPrueba(a.ensayo), nombre: nombrePrueba(a.ensayo), clase: clasePrueba(a.ensayo), orden: a.ensayo.prueba === "CL" ? 0 : a.ensayo.prueba === "M1" ? 1 : 2, apl: [] });
+      pruebas.get(a.clave).apl.push(a);
+    });
+    return { apl, pruebas: Array.from(pruebas.values()).sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, "es")) };
+  }
+
+  // la misma persona solo por RUT (o por su ficha si no tiene RUT); las hojas sin identificar no cuentan
+  const llavePersona = (c, f) => (f.rut ? "r:" + String(f.rut).replace(/[^0-9kK]/g, "").toUpperCase() : f.estudianteId ? "e:" + c.id + ":" + f.estudianteId : null);
+
+  function personasDe(apl) {
+    const s = new Set();
+    apl.forEach((a) => a.res.filas.forEach((f) => { const k = llavePersona(a.curso, f); if (k) s.add(k); }));
+    return s;
+  }
+
+  // filas (una por hoja con puntaje) agrupadas por colegio o por curso, con su promedio
+  function rankingDe(apl, porCurso) {
+    const grupos = new Map();
+    apl.forEach((a) => {
+      const id = porCurso ? a.curso.id : a.curso.colegio;
+      if (!grupos.has(id)) grupos.set(id, { id, colegio: a.curso.colegio, curso: porCurso ? a.curso : null, cursos: new Set(), filas: [] });
+      const g = grupos.get(id);
+      g.cursos.add(a.curso.id);
+      a.res.filas.forEach((f) => g.filas.push({ f, curso: a.curso, ensayo: a.ensayo }));
+    });
+    const lista = Array.from(grupos.values()).map((g) => {
+      const p = g.filas.filter((x) => x.f.puntaje != null).map((x) => x.f.puntaje);
+      g.n = p.length;
+      g.promedio = p.length ? p.reduce((s, v) => s + v, 0) / p.length : null;
+      g.mediana = L.medianaDe ? L.medianaDe(p) : null;
+      g.maximo = p.length ? Math.max(...p) : null;
+      g.filas.sort((a, b) => (b.f.puntaje == null ? -1 : b.f.puntaje) - (a.f.puntaje == null ? -1 : a.f.puntaje) || b.f.correctas - a.f.correctas || (a.f.nombre || "~").localeCompare(b.f.nombre || "~", "es"));
+      return g;
+    });
+    lista.sort((a, b) => (b.promedio == null ? -1 : b.promedio) - (a.promedio == null ? -1 : a.promedio) || b.n - a.n);
+    lista.forEach((g, i) => (g.lugar = i && lista[i - 1].promedio != null && Math.round(lista[i - 1].promedio * 10) === Math.round((g.promedio || 0) * 10) ? lista[i - 1].lugar : i + 1));
+    return lista;
+  }
+
+  function htmlListaEstudiantesEst(g, conCurso) {
+    let lugar = 0;
+    const filas = g.filas
+      .map((x, i) => {
+        const ant = g.filas[i - 1];
+        if (!ant || ant.f.puntaje !== x.f.puntaje || ant.f.correctas !== x.f.correctas) lugar = i + 1;
+        return `<tr${x.f.estudianteId ? "" : ' class="paes-est-sinid"'}><td class="num">${lugar}°</td><td>${x.f.estudianteId ? esc(x.f.nombre) : `<i>Sin identificar</i> <small>(página ${esc(x.f.pagina)} de «${esc(x.f.archivo)}»)</small>`}</td>${conCurso ? `<td>${esc(etiquetaCurso(x.curso))}</td>` : ""}<td class="num"><b>${numero(x.f.puntaje)}</b></td><td class="num">${x.f.correctas}</td><td class="num">${x.ensayo.fecha ? esc(PaesExcel.fechaCorta(x.ensayo.fecha)) : "—"}</td></tr>`;
+      })
+      .join("");
+    return `<div class="paes-tabla-scroll" style="margin-top:6px;"><table class="paes-tabla"><thead><tr><th>Lugar</th><th>Estudiante</th>${conCurso ? "<th>Curso</th>" : ""}<th>Puntaje</th><th>Correctas</th><th>Fecha</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+  }
+
+  function htmlRankingEst(lista, p, porCurso) {
+    if (!lista.length) return `<p class="ayuda" style="margin:0;">Sin datos.</p>`;
+    return `<div class="paes-est-ranking ${p.clase}">${lista
+      .map((g) => {
+        const clave = (porCurso ? "cur:" : "col:") + p.clave + ":" + g.id;
+        const ancho = g.promedio == null ? 0 : Math.max(2, Math.min(100, ((g.promedio - 100) / 900) * 100));
+        const pocos = g.n && g.n < 10;
+        const titulo = porCurso ? `${esc(etiquetaCurso(g.curso))} <small>${esc(g.colegio)}</small>` : `${esc(g.colegio)} <small>${plural(g.cursos.size, "curso", "cursos")}</small>`;
+        return `<details class="paes-est-det" data-est-clave="${esc(clave)}" ${est.estAbiertos.has(clave) ? "open" : ""}><summary>
+          <span class="paes-est-lugar">${g.lugar}°</span>
+          <span class="paes-est-nombre">${titulo}</span>
+          <span class="paes-est-barra"><i style="width:${ancho.toFixed(1)}%"></i></span>
+          <span class="paes-est-prom" title="Promedio de puntaje">${numero(g.promedio, 1)}</span>
+          <span class="paes-est-n">${plural(g.n, "estudiante", "estudiantes")}${pocos ? ' <b title="Menos de 10 estudiantes: el promedio es poco estable">*</b>' : ""}<small>mediana ${numero(g.mediana, 1)} · máx. ${numero(g.maximo)}</small></span>
+          <span class="paes-est-ver">Ver estudiantes ▾</span></summary>
+          ${est.estAbiertos.has(clave) ? htmlListaEstudiantesEst(g, !porCurso) : ""}</details>`;
+      })
+      .join("")}</div>`;
+  }
+
+  function htmlVistaEstadisticas() {
+    const anios = Array.from(new Set(est.cursos.map((c) => String(c.anio || "")).filter(Boolean))).sort().reverse();
+    if (est.estAnio && !anios.includes(est.estAnio)) est.estAnio = "";
+    const { apl, pruebas } = datosEstadisticas();
+    let h = `<div class="tarjeta"><h2>📊 Estadísticas globales</h2>
+      <p class="ayuda" style="margin-bottom:0;">Todo lo corregido, de todos los colegios. Un <b>ensayo aplicado</b> es una prueba rendida por un curso (con al menos una hoja corregida). Los puntajes de CL y M1 nunca se mezclan.</p>
+      ${anios.length > 1 ? `<div class="paes-est-filtro"><label>Año</label><select data-cambio="est-anio"><option value="">Todos los años</option>${anios.map((a) => `<option value="${esc(a)}" ${est.estAnio === a ? "selected" : ""}>${esc(a)}</option>`).join("")}</select></div>` : ""}</div>`;
+    if (!apl.length) return h + `<div class="tarjeta"><p class="ayuda" style="margin:0;">Aún no hay ensayos con hojas corregidas${est.estAnio ? " en " + esc(est.estAnio) : ""}.</p></div>`;
+
+    // ---- 1. ensayos aplicados: por prueba y en conjunto
+    const colegios = new Set(apl.map((a) => a.curso.colegio));
+    const todas = personasDe(apl);
+    const sinId = apl.reduce((n, a) => n + a.res.estadisticas.sinIdentificar, 0);
+    const pCL = pruebas.find((p) => p.clave === "CL"), pM1 = pruebas.find((p) => p.clave === "M1");
+    let ambas = 0;
+    if (pCL && pM1) {
+      const m1 = personasDe(pM1.apl);
+      personasDe(pCL.apl).forEach((k) => m1.has(k) && ambas++);
+    }
+    const tarjeta = (p) => {
+      const hojas = p.apl.reduce((n, a) => n + a.res.filas.length, 0);
+      return `<div class="paes-est-kpi ${p.clase}"><span class="paes-est-kpi-sigla">${esc(p.sigla)}</span><b>${p.apl.length}</b><span>${p.apl.length === 1 ? "ensayo aplicado" : "ensayos aplicados"}</span>
+        <small>${esc(p.nombre)}<br>${plural(new Set(p.apl.map((a) => a.curso.colegio)).size, "colegio", "colegios")} · ${plural(p.apl.length, "curso", "cursos")}<br>${plural(hojas, "hoja corregida", "hojas corregidas")}</small></div>`;
+    };
+    h += `<div class="tarjeta"><h2 style="font-size:16px;">Ensayos aplicados</h2><div class="paes-est-kpis">
+      ${pruebas.map(tarjeta).join("")}
+      <div class="paes-est-kpi total"><span class="paes-est-kpi-sigla">Total</span><b>${apl.length}</b><span>${apl.length === 1 ? "ensayo aplicado" : "ensayos aplicados"}</span>
+        <small>En conjunto · ${plural(colegios.size, "colegio", "colegios")} · ${plural(new Set(apl.map((a) => a.curso.id)).size, "curso", "cursos")}<br>${plural(todas.size, "estudiante distinto", "estudiantes distintos")} (por RUT)${pCL && pM1 ? `<br>${plural(ambas, "rindió", "rindieron")} CL y M1` : ""}</small></div></div>
+      ${sinId ? `<p class="paes-nota" style="margin:10px 0 0;">⚠ ${plural(sinId, "hoja sin identificar no se cuenta", "hojas sin identificar no se cuentan")} como estudiante distinto (sí entran en los promedios). Puedes identificarlas en Revisión.</p>` : ""}</div>`;
+
+    // ---- 2. colegios y cursos que más solicitan
+    const cuenta = (lista) => {
+      const fila = { CL: 0, M1: 0, otras: 0, total: lista.length, hojas: 0 };
+      lista.forEach((a) => {
+        fila[a.ensayo.prueba === "CL" ? "CL" : a.ensayo.prueba === "M1" ? "M1" : "otras"]++;
+        fila.hojas += a.res.filas.length;
+      });
+      return fila;
+    };
+    const hayOtras = pruebas.some((p) => p.orden === 2);
+    const colsPrueba = (x) => `<td class="num paes-est-cl">${x.CL || "—"}</td><td class="num paes-est-m1">${x.M1 || "—"}</td>${hayOtras ? `<td class="num">${x.otras || "—"}</td>` : ""}<td class="num"><b>${x.total}</b></td><td class="num">${x.hojas}</td>`;
+    const cabPrueba = `<th>CL</th><th>M1</th>${hayOtras ? "<th>Otras</th>" : ""}<th>Total</th><th>Hojas corregidas</th>`;
+    const porCol = Array.from(colegios)
+      .map((col) => {
+        const l = apl.filter((a) => a.curso.colegio === col);
+        return Object.assign({ col, cursos: new Set(l.map((a) => a.curso.id)).size }, cuenta(l));
+      })
+      .sort((a, b) => b.total - a.total || b.hojas - a.hojas || a.col.localeCompare(b.col, "es"));
+    const cursosIds = Array.from(new Set(apl.map((a) => a.curso.id)));
+    const porCur = cursosIds
+      .map((id) => {
+        const l = apl.filter((a) => a.curso.id === id);
+        return Object.assign({ c: l[0].curso }, cuenta(l));
+      })
+      .sort((a, b) => b.total - a.total || b.hojas - a.hojas || nombreCurso(a.c).localeCompare(nombreCurso(b.c), "es"));
+    const niveles = new Map();
+    apl.forEach((a) => niveles.set(a.curso.nivel, (niveles.get(a.curso.nivel) || 0) + 1));
+    const verTodos = est.estTodosCursos || porCur.length <= 10;
+    h += `<div class="tarjeta"><h2 style="font-size:16px;">Colegios que más solicitan</h2>
+      <div class="paes-tabla-scroll"><table class="paes-tabla paes-est-tabla"><thead><tr><th>#</th><th>Colegio</th><th>Cursos</th>${cabPrueba}</tr></thead><tbody>
+      ${porCol.map((x, i) => `<tr><td class="num">${i + 1}</td><td><b>${esc(x.col)}</b></td><td class="num">${x.cursos}</td>${colsPrueba(x)}</tr>`).join("")}</tbody></table></div>
+      <h2 style="font-size:16px;margin-top:18px;">Cursos que más solicitan</h2>
+      <p class="ayuda" style="margin:0 0 4px;">Por nivel: ${Array.from(niveles.entries()).sort((a, b) => b[1] - a[1]).map(([n, k]) => `<b>${esc(n)}</b> ${plural(k, "ensayo", "ensayos")}`).join(" · ")}</p>
+      <div class="paes-tabla-scroll"><table class="paes-tabla paes-est-tabla"><thead><tr><th>#</th><th>Curso</th><th>Colegio</th>${cabPrueba}</tr></thead><tbody>
+      ${(verTodos ? porCur : porCur.slice(0, 10)).map((x, i) => `<tr><td class="num">${i + 1}</td><td><b>${esc(etiquetaCurso(x.c))}</b>${anios.length > 1 && !est.estAnio ? ` <small class="paes-res-meta">${esc(x.c.anio)}</small>` : ""}</td><td>${esc(x.c.colegio)}</td>${colsPrueba(x)}</tr>`).join("")}</tbody></table></div>
+      ${porCur.length > 10 ? `<div class="acciones-form"><button type="button" class="secundario chico" data-accion="est-todos-cursos">${verTodos ? "Ver solo los 10 primeros" : `Ver los ${porCur.length} cursos`}</button></div>` : ""}</div>`;
+
+    // ---- 3. mejor puntuados, por prueba
+    if (!pruebas.some((p) => p.clave === est.estPrueba)) est.estPrueba = pruebas[0].clave;
+    const p = pruebas.find((x) => x.clave === est.estPrueba);
+    const conPuntaje = p.apl.some((a) => a.res.filas.some((f) => f.puntaje != null));
+    const formas = new Set(p.apl.map((a) => (clavijeroDe(a.ensayo) ? clavijeroDe(a.ensayo).id : "propia:" + a.ensayo.id)));
+    h += `<div class="tarjeta"><h2 style="font-size:16px;">Mejor puntuados</h2>
+      <div class="paes-est-pruebas">${pruebas.map((x) => `<button type="button" class="secundario paes-est-pbtn ${x.clase}${x.clave === p.clave ? " activa" : ""}" data-accion="est-prueba" data-prueba="${esc(x.clave)}"><b>${esc(x.sigla)}</b>${esc(x.nombre)}</button>`).join("")}</div>
+      <p class="ayuda" style="margin:8px 0 4px;">Ordenados por el promedio de puntaje en ${esc(p.nombre)}. Pincha un colegio o un curso para ver a sus estudiantes, de mayor a menor puntaje. <b>*</b> = menos de 10 estudiantes (promedio poco estable).${formas.size > 1 ? ` Ojo: aquí hay ${formas.size} clavijeros distintos (otras formas o fechas), así que la comparación entre colegios es aproximada.` : ""}</p>
+      ${conPuntaje ? "" : `<p class="paes-tabla-mal" style="margin:6px 0;">Estos ensayos aún no tienen tabla de puntajes: se muestran sin promedio.</p>`}
+      <h3 class="paes-est-h3">🏫 Colegios</h3>${htmlRankingEst(rankingDe(p.apl, false), p, false)}
+      <h3 class="paes-est-h3">🎓 Cursos</h3>${htmlRankingEst(rankingDe(p.apl, true), p, true)}</div>`;
     return h;
   }
 
@@ -6278,6 +6459,14 @@
         toast(c.listaOficial ? "La lista quedó marcada como oficial" : "La lista quedó marcada como provisoria");
         break;
       }
+      case "est-prueba":
+        est.estPrueba = b.dataset.prueba;
+        pintar();
+        break;
+      case "est-todos-cursos":
+        est.estTodosCursos = !est.estTodosCursos;
+        pintar();
+        break;
       case "res-modo":
         est.resMezcla = b.dataset.modo === "mezcla";
         pintar();
@@ -6892,6 +7081,11 @@
     if (t.dataset.previaOp && est.previa) {
       if (t.dataset.previaOp === "oficial") est.previa.oficial = t.checked;
       else est.previa.modo = t.value;
+      return;
+    }
+    if (t.dataset.cambio === "est-anio") {
+      est.estAnio = t.value;
+      pintar();
       return;
     }
     if (t.dataset.cambio === "curso") {

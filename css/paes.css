@@ -881,3 +881,54 @@ details.paes-colegio > .paes-res-curso { margin-left: 16px; margin-right: 16px; 
 .pinf-id-dato b { font-size: 22px; color: var(--morado-oscuro); line-height: 1.15; }
 .pinf-id-colegio b { font-size: 19px; }
 .pinf-continua-sigla { display: inline-block; color: white; font-weight: 800; border-radius: 5px; padding: 1px 7px; margin-right: 4px; }
+
+/* ---- 📊 Estadísticas globales */
+.paes-est-filtro { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.paes-est-filtro label { margin: 0; font-weight: 600; }
+.paes-est-filtro select { width: auto; min-width: 160px; }
+.paes-est-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.paes-est-kpi { position: relative; border-radius: 14px; padding: 14px 16px; background: #f4f1fa; border: 2px solid #d9d2ea; display: flex; flex-direction: column; gap: 2px; }
+.paes-est-kpi > b { font-size: 34px; line-height: 1.05; color: #4a3b78; }
+.paes-est-kpi > span:not(.paes-est-kpi-sigla) { font-weight: 600; color: #4a4460; }
+.paes-est-kpi small { color: var(--texto-suave); margin-top: 4px; line-height: 1.45; }
+.paes-est-kpi-sigla { position: absolute; top: 12px; right: 12px; border-radius: 999px; padding: 2px 10px; font-weight: 700; font-size: 12.5px; color: white; background: #6b5aa6; }
+.paes-est-kpi.cl { background: var(--paes-cl-fondo); border-color: #f1b9b9; } .paes-est-kpi.cl > b { color: var(--paes-cl-oscuro); } .paes-est-kpi.cl .paes-est-kpi-sigla { background: var(--paes-cl); }
+.paes-est-kpi.m1 { background: var(--paes-m1-fondo); border-color: #b5d2ee; } .paes-est-kpi.m1 > b { color: var(--paes-m1-oscuro); } .paes-est-kpi.m1 .paes-est-kpi-sigla { background: var(--paes-m1); }
+.paes-est-kpi.total { background: white; border-color: #6b5aa6; }
+.paes-est-tabla td.paes-est-cl { color: var(--paes-cl-oscuro); font-weight: 600; }
+.paes-est-tabla td.paes-est-m1 { color: var(--paes-m1-oscuro); font-weight: 600; }
+.paes-est-pruebas { display: flex; flex-wrap: wrap; gap: 8px; }
+#modulo-paes button.secundario.paes-est-pbtn { display: inline-flex; align-items: center; gap: 8px; border: 2px solid #d9d2ea; background: white; color: #4a4460; border-radius: 999px; padding: 5px 14px 5px 5px; font-weight: 600; }
+#modulo-paes button.secundario.paes-est-pbtn b { border-radius: 999px; padding: 2px 10px; color: white; background: #6b5aa6; }
+#modulo-paes button.secundario.paes-est-pbtn.cl b { background: var(--paes-cl); }
+#modulo-paes button.secundario.paes-est-pbtn.m1 b { background: var(--paes-m1); }
+#modulo-paes button.secundario.paes-est-pbtn.cl.activa { border-color: var(--paes-cl); background: var(--paes-cl-fondo); color: var(--paes-cl-oscuro); }
+#modulo-paes button.secundario.paes-est-pbtn.m1.activa { border-color: var(--paes-m1); background: var(--paes-m1-fondo); color: var(--paes-m1-oscuro); }
+#modulo-paes button.secundario.paes-est-pbtn.otra.activa { border-color: #6b5aa6; background: #f4f1fa; }
+.paes-est-h3 { font-size: 14.5px; margin: 16px 0 6px; color: #4a4460; }
+.paes-est-ranking { display: flex; flex-direction: column; gap: 6px; --est-color: #6b5aa6; --est-fondo: #f4f1fa; }
+.paes-est-ranking.cl { --est-color: var(--paes-cl); --est-fondo: var(--paes-cl-fondo); }
+.paes-est-ranking.m1 { --est-color: var(--paes-m1); --est-fondo: var(--paes-m1-fondo); }
+.paes-est-det { border: 1px solid #e6e1f0; border-radius: 12px; background: white; }
+.paes-est-det[open] { border-color: var(--est-color); box-shadow: 0 0 0 2px var(--est-fondo); }
+.paes-est-det > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 44px minmax(160px, 1.4fr) minmax(90px, 1fr) 64px minmax(120px, auto) auto; align-items: center; gap: 12px; padding: 9px 12px; }
+.paes-est-det > summary::-webkit-details-marker { display: none; }
+.paes-est-det > summary:hover { background: var(--est-fondo); border-radius: 12px; }
+.paes-est-lugar { font-weight: 800; font-size: 17px; color: var(--est-color); text-align: center; }
+.paes-est-nombre { font-weight: 700; color: #2e2a3b; }
+.paes-est-nombre small { display: block; font-weight: 400; color: var(--texto-suave); font-size: 12px; }
+.paes-est-barra { height: 10px; border-radius: 999px; background: #efedf4; overflow: hidden; }
+.paes-est-barra i { display: block; height: 100%; border-radius: 999px; background: var(--est-color); }
+.paes-est-prom { font-weight: 800; font-size: 18px; color: var(--est-color); text-align: right; font-variant-numeric: tabular-nums; }
+.paes-est-n { font-size: 12.5px; color: #4a4460; }
+.paes-est-n b { color: #b25a00; }
+.paes-est-n small { display: block; color: var(--texto-suave); font-size: 11.5px; }
+.paes-est-ver { font-size: 12px; color: var(--est-color); font-weight: 600; white-space: nowrap; }
+.paes-est-det[open] .paes-est-ver { visibility: hidden; }
+.paes-est-det > .paes-tabla-scroll { padding: 0 12px 12px; }
+.paes-est-det tr.paes-est-sinid td { color: var(--texto-suave); }
+@media (max-width: 760px) {
+  .paes-est-det > summary { grid-template-columns: 36px 1fr 56px; }
+  .paes-est-barra, .paes-est-ver { display: none; }
+  .paes-est-n { grid-column: 2 / 4; }
+}
