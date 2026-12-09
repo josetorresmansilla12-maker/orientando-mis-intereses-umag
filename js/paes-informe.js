@@ -55,6 +55,12 @@
     return {
       titulo: "Resultados del ensayo PAES",
       subtitulo: partes.join(" · "),
+      // para la franja de identificación: prueba (con su color), curso y colegio
+      sigla: e.prueba === "OTRA" ? String(e.pruebaNombre || "Otra").slice(0, 8) : e.prueba,
+      color: e.prueba === "CL" ? "#c62828" : e.prueba === "M1" ? "#1f5fa8" : "#5b3b8c",
+      prueba: d.nombrePrueba + (e.forma ? " · Forma " + e.forma : ""),
+      curso: d.etiquetaCurso,
+      colegio: c.colegio,
       resumen: d.interno ? resumen : resumenCorto,
       nota: d.interno ? nota : notaCorta,
       pendientes: d.pendientes ? `Este informe se generó con ${plural(d.pendientes, "hoja con advertencias sin revisar", "hojas con advertencias sin revisar")}: los resultados podrían cambiar.` : "",
@@ -166,10 +172,17 @@
 
   function paginarCon(k, densidad) {
     const cuerpo = (piezas) => `<div class="pinf-cuerpo ${densidad}">${piezas.join("")}</div>`;
+    // página 1: el encabezado y debajo una franja grande con la prueba (en su color), el curso
+    // y el colegio, para reconocer el informe de un vistazo; las demás, una línea con la sigla
+    const franja = `<div class="pinf-id">
+        <div class="pinf-id-prueba" style="background:${k.color};"><span class="pinf-id-sigla">${esc(k.sigla)}</span><span class="pinf-id-nombre">${esc(k.prueba)}</span></div>
+        <div class="pinf-id-dato pinf-id-curso"><span>Curso</span><b>${esc(k.curso)}</b></div>
+        <div class="pinf-id-dato pinf-id-colegio"><span>Colegio</span><b>${esc(k.colegio)}</b></div>
+      </div>`;
     const cabecera = (i) =>
       i === 0
-        ? construirBanner(k.titulo, k.subtitulo)
-        : `<div class="pinf-continua"><b>${esc(k.titulo)}</b> · ${esc(k.subtitulo)}</div>`;
+        ? construirBanner(k.titulo, "Informe de resultados del curso") + franja
+        : `<div class="pinf-continua"><span class="pinf-continua-sigla" style="background:${k.color};">${esc(k.sigla)}</span> <b>${esc(k.curso)} · ${esc(k.colegio)}</b> · ${esc(k.prueba)} · ${esc(k.titulo)}</div>`;
     const paginas = [];
     let actual = [];
     const alto = (piezas) => medirAlturaFragmento(cabecera(paginas.length) + cuerpo(piezas));
@@ -276,8 +289,9 @@
     let c = "";
     if (logo) c += imagenDocx(1700000, Math.round(1700000 * logo.razon));
     c += parrafo("Unidad de Admisión y Marketing · Universidad de Magallanes", { tam: 9, color: "6A6178", despues: 60 });
-    c += parrafo(k.titulo, { negrita: true, tam: 20, color: MORADO, despues: 40 });
-    c += parrafo(k.subtitulo, { negrita: true, tam: 12, despues: 200 });
+    c += parrafo(k.titulo, { negrita: true, tam: 20, color: MORADO, despues: 60 });
+    c += parrafo(k.prueba, { negrita: true, tam: 18, color: k.color.replace("#", "").toUpperCase(), despues: 20 });
+    c += parrafo(`${k.curso} · ${k.colegio}`, { negrita: true, tam: 16, despues: 200 });
     c += parrafo("Resumen", { negrita: true, tam: 13, color: MORADO, titulo: true, antes: 120 });
     c += parrafo(k.resumen);
     if (k.pendientes) c += parrafo("⚠ " + k.pendientes, { cursiva: true, color: "8A5A00" });
