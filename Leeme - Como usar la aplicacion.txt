@@ -567,7 +567,10 @@ El trabajo va en cinco pasos:
        (colegios, cursos, hojas corregidas, estudiantes distintos por RUT y cuántos
        rindieron CL y M1). Un "ensayo aplicado" es una prueba rendida por un curso
        con al menos una hoja corregida.
-     · Colegios y cursos que más solicitan (CL, M1, total y hojas), y por nivel.
+     · Colegios y cursos que más solicitan, con dos grupos de columnas:
+       "Aplicaciones a cursos" (CL, M1, total: cuántas veces se aplicó cada prueba)
+       y "Ensayos rendidos por estudiantes" (hojas corregidas de CL, de M1 y total).
+       También el resumen por nivel.
      · Mejor puntuados: eliges CL o M1 (nunca se mezclan) y ves los colegios y los
        cursos ordenados por promedio de puntaje. Al pinchar uno aparece la lista
        de sus estudiantes de mayor a menor puntaje. "*" = menos de 10 estudiantes

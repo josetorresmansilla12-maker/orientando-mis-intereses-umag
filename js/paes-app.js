@@ -5200,16 +5200,24 @@
 
     // ---- 2. colegios y cursos que más solicitan
     const cuenta = (lista) => {
-      const fila = { CL: 0, M1: 0, otras: 0, total: lista.length, hojas: 0 };
+      const fila = { CL: 0, M1: 0, otras: 0, total: lista.length, hCL: 0, hM1: 0, hotras: 0, hojas: 0 };
       lista.forEach((a) => {
-        fila[a.ensayo.prueba === "CL" ? "CL" : a.ensayo.prueba === "M1" ? "M1" : "otras"]++;
+        const k = a.ensayo.prueba === "CL" ? "CL" : a.ensayo.prueba === "M1" ? "M1" : "otras";
+        fila[k]++;
+        fila["h" + k] += a.res.filas.length;
         fila.hojas += a.res.filas.length;
       });
       return fila;
     };
     const hayOtras = pruebas.some((p) => p.orden === 2);
-    const colsPrueba = (x) => `<td class="num paes-est-cl">${x.CL || "—"}</td><td class="num paes-est-m1">${x.M1 || "—"}</td>${hayOtras ? `<td class="num">${x.otras || "—"}</td>` : ""}<td class="num"><b>${x.total}</b></td><td class="num">${x.hojas}</td>`;
-    const cabPrueba = `<th>CL</th><th>M1</th>${hayOtras ? "<th>Otras</th>" : ""}<th>Total</th><th>Hojas corregidas</th>`;
+    const nCols = hayOtras ? 4 : 3;
+    const celda = (v, clase) => `<td class="num${clase ? " " + clase : ""}">${v || "—"}</td>`;
+    const colsPrueba = (x) =>
+      celda(x.CL, "paes-est-cl") + celda(x.M1, "paes-est-m1") + (hayOtras ? celda(x.otras) : "") + `<td class="num paes-est-sep-fin"><b>${x.total}</b></td>` +
+      celda(x.hCL, "paes-est-cl paes-est-hoja") + celda(x.hM1, "paes-est-m1 paes-est-hoja") + (hayOtras ? celda(x.hotras, "paes-est-hoja") : "") + `<td class="num paes-est-hoja"><b>${x.hojas}</b></td>`;
+    const subCab = `<th class="paes-est-cl">CL</th><th class="paes-est-m1">M1</th>${hayOtras ? "<th>Otras</th>" : ""}`;
+    const cabPrueba = (fijas) => `<tr>${fijas}<th colspan="${nCols}" class="paes-est-grupo" title="Cuántas veces se aplicó cada prueba (un curso que rindió CL y M1 suma 1 y 1)">Aplicaciones a cursos</th><th colspan="${nCols}" class="paes-est-grupo hojas" title="Cuántos ensayos rindieron los estudiantes: una hoja corregida por estudiante">Ensayos rendidos por estudiantes (hojas corregidas)</th></tr>
+      <tr>${subCab}<th class="paes-est-sep-fin">Total</th>${subCab}<th>Total</th></tr>`;
     const porCol = Array.from(colegios)
       .map((col) => {
         const l = apl.filter((a) => a.curso.colegio === col);
@@ -5224,14 +5232,19 @@
       })
       .sort((a, b) => b.total - a.total || b.hojas - a.hojas || nombreCurso(a.c).localeCompare(nombreCurso(b.c), "es"));
     const niveles = new Map();
-    apl.forEach((a) => niveles.set(a.curso.nivel, (niveles.get(a.curso.nivel) || 0) + 1));
+    apl.forEach((a) => {
+      const x = niveles.get(a.curso.nivel) || { apl: 0, hojas: 0 };
+      x.apl++;
+      x.hojas += a.res.filas.length;
+      niveles.set(a.curso.nivel, x);
+    });
     const verTodos = est.estTodosCursos || porCur.length <= 10;
     h += `<div class="tarjeta"><h2 style="font-size:16px;">Colegios que más solicitan</h2>
-      <div class="paes-tabla-scroll"><table class="paes-tabla paes-est-tabla"><thead><tr><th>#</th><th>Colegio</th><th>Cursos</th>${cabPrueba}</tr></thead><tbody>
+      <div class="paes-tabla-scroll"><table class="paes-tabla paes-est-tabla"><thead>${cabPrueba(`<th rowspan="2">#</th><th rowspan="2">Colegio</th><th rowspan="2">Cursos</th>`)}</thead><tbody>
       ${porCol.map((x, i) => `<tr><td class="num">${i + 1}</td><td><b>${esc(x.col)}</b></td><td class="num">${x.cursos}</td>${colsPrueba(x)}</tr>`).join("")}</tbody></table></div>
       <h2 style="font-size:16px;margin-top:18px;">Cursos que más solicitan</h2>
-      <p class="ayuda" style="margin:0 0 4px;">Por nivel: ${Array.from(niveles.entries()).sort((a, b) => b[1] - a[1]).map(([n, k]) => `<b>${esc(n)}</b> ${plural(k, "ensayo", "ensayos")}`).join(" · ")}</p>
-      <div class="paes-tabla-scroll"><table class="paes-tabla paes-est-tabla"><thead><tr><th>#</th><th>Curso</th><th>Colegio</th>${cabPrueba}</tr></thead><tbody>
+      <p class="ayuda" style="margin:0 0 4px;">Por nivel: ${Array.from(niveles.entries()).sort((a, b) => b[1].hojas - a[1].hojas).map(([n, k]) => `<b>${esc(n)}</b> ${plural(k.hojas, "ensayo rendido", "ensayos rendidos")} (${plural(k.apl, "aplicación", "aplicaciones")})`).join(" · ")}</p>
+      <div class="paes-tabla-scroll"><table class="paes-tabla paes-est-tabla"><thead>${cabPrueba(`<th rowspan="2">#</th><th rowspan="2">Curso</th><th rowspan="2">Colegio</th>`)}</thead><tbody>
       ${(verTodos ? porCur : porCur.slice(0, 10)).map((x, i) => `<tr><td class="num">${i + 1}</td><td><b>${esc(etiquetaCurso(x.c))}</b>${anios.length > 1 && !est.estAnio ? ` <small class="paes-res-meta">${esc(x.c.anio)}</small>` : ""}</td><td>${esc(x.c.colegio)}</td>${colsPrueba(x)}</tr>`).join("")}</tbody></table></div>
       ${porCur.length > 10 ? `<div class="acciones-form"><button type="button" class="secundario chico" data-accion="est-todos-cursos">${verTodos ? "Ver solo los 10 primeros" : `Ver los ${porCur.length} cursos`}</button></div>` : ""}</div>`;
 

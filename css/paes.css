@@ -932,3 +932,9 @@ details.paes-colegio > .paes-res-curso { margin-left: 16px; margin-right: 16px; 
   .paes-est-barra, .paes-est-ver { display: none; }
   .paes-est-n { grid-column: 2 / 4; }
 }
+.paes-est-tabla th.paes-est-grupo { text-align: center; border-bottom: 1px solid #d9d2ea; font-size: 11.5px; }
+.paes-est-tabla th.paes-est-grupo.hojas, .paes-est-tabla td.paes-est-hoja { background: #f7f5fb; }
+.paes-est-tabla th.paes-est-cl { color: var(--paes-cl-oscuro); text-align: center; }
+.paes-est-tabla th.paes-est-m1 { color: var(--paes-m1-oscuro); text-align: center; }
+.paes-est-tabla .paes-est-sep-fin { border-right: 2px solid #e6e1f0; text-align: center; }
+.paes-est-tabla thead tr + tr th { text-align: center; }
