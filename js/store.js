@@ -23,6 +23,7 @@ class Store {
     this._normalizarCurso = normalizarCurso;
     this.estudiantes = [];
     this.contadorInformes = 0;
+    this.informesDesde = null; // desde cuándo se anota qué estudiantes ya tienen su informe descargado
     this.deshacerPila = [];
     this.rehacerPila = [];
     this._cargar();
@@ -34,6 +35,7 @@ class Store {
       const datos = raw ? JSON.parse(raw) : {};
       this.estudiantes = datos.estudiantes || [];
       this.contadorInformes = Number(datos.contadorInformes) || 0;
+      this.informesDesde = datos.informesDesde || null;
       // los guardados de antes quedan con el curso escrito igual que los nuevos
       let cambiados = 0;
       this.estudiantes.forEach((e) => {
@@ -63,15 +65,30 @@ class Store {
       JSON.stringify({
         estudiantes: this.estudiantes,
         contadorInformes: this.contadorInformes,
+        informesDesde: this.informesDesde,
         guardadoEn: new Date().toISOString(),
       })
     );
   }
 
-  // se llama cada vez que se genera (descarga) un PDF de informe individual
-  registrarInformeGenerado() {
+  // se llama cada vez que se genera (descarga) un PDF de informe individual: además del
+  // contador de descargas, deja anotado en el estudiante que ya tiene su informe
+  // (así cada estudiante cuenta una sola vez, aunque su informe se descargue varias veces)
+  registrarInformeGenerado(estudiante) {
     this.contadorInformes++;
+    const id = estudiante && estudiante.id;
+    const e = id ? this.estudiantes.find((x) => x.id === id) : null;
+    if (e) e.informeDescargado = new Date().toISOString();
     this._guardar();
+  }
+
+  // fecha desde la que se anotan los informes por estudiante (la primera vez que se usa)
+  fechaInformesDesde() {
+    if (!this.informesDesde) {
+      this.informesDesde = new Date().toISOString();
+      this._guardar();
+    }
+    return this.informesDesde;
   }
 
   // snapshot profundo del estado actual, para poder volver atrás

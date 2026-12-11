@@ -468,7 +468,7 @@ function descargarBlobKuder(blob, nombreArchivo) {
 async function descargarInformeIndividualKuder(estudiante) {
   const blob = await construirBlobInformeIndividualKuder(estudiante);
   descargarBlobKuder(blob, nombreArchivoInformeIndividualKuder(estudiante));
-  storeKuder.registrarInformeGenerado();
+  storeKuder.registrarInformeGenerado(estudiante);
 }
 
 // el ZIP de un curso se llama igual que su carpeta: "2do C Colegio Informes Kuder 2026.zip"
@@ -488,7 +488,7 @@ async function agregarInformesACarpetaKuder(carpeta, estudiantes, alTerminarUno)
     usados.set(nombre, veces + 1);
     if (veces > 0) nombre = nombre.replace(/\.pdf$/, `_${veces + 1}.pdf`);
     carpeta.file(nombre, blob);
-    storeKuder.registrarInformeGenerado();
+    storeKuder.registrarInformeGenerado(e);
     if (alTerminarUno) alTerminarUno();
   }
   // el guion bajo al inicio la deja primera en la carpeta, antes de los informes

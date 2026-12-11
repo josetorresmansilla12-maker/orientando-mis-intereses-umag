@@ -221,6 +221,10 @@ Paso 2: las pestañas
    estudiantes evaluados (a igual cantidad, por cursos evaluados), con su % del
    total y sus cursos como dato aparte. "Estudiantes evaluados por nivel": todos los
    primeros juntos, todos los segundos juntos, etc., sin separar por letra.
+   "Estudiantes con informe descargado": cuántos estudiantes (de los cargados) ya
+   tienen su informe individual descargado, contando a cada uno una sola vez aunque
+   su informe se haya bajado varias veces. Se anota desde el 11-12-2026: los
+   informes descargados antes de esa fecha no quedaron registrados por estudiante.
 
 5. "Informes para orientadores" (en los dos tests): informe grupal por curso, global
    de varios cursos o uno por curso (ZIP), hasta 12 cursos juntos.

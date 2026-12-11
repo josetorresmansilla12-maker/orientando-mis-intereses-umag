@@ -446,6 +446,7 @@ details.grupo-curso > summary::-webkit-details-marker { display: none; }
 }
 .stat-card .num { font-size: 26px; font-weight: 800; color: var(--morado); }
 .stat-card .lbl { font-size: 12px; color: var(--texto-suave); margin-top: 4px; }
+.stat-card .sub { font-size: 11px; color: var(--texto-suave); margin-top: 2px; opacity: 0.85; }
 
 .barra-area { margin-bottom: 10px; }
 .barra-area .etiqueta-area {

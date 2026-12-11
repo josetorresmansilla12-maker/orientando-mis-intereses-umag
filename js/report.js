@@ -1025,7 +1025,7 @@ async function descargarInformeIndividual(estudiante) {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  if (typeof store !== "undefined" && store.registrarInformeGenerado) store.registrarInformeGenerado();
+  if (typeof store !== "undefined" && store.registrarInformeGenerado) store.registrarInformeGenerado(estudiante);
 }
 
 // el ZIP de un curso se llama igual que su carpeta: "8vo A Colegio Informes Intereses 2026.zip"
@@ -1046,7 +1046,7 @@ async function agregarInformesACarpeta(carpeta, estudiantes, alTerminarUno) {
     usados.set(nombre, veces + 1);
     if (veces > 0) nombre = nombre.replace(/\.pdf$/, `_${veces + 1}.pdf`);
     carpeta.file(nombre, blob);
-    if (typeof store !== "undefined" && store.registrarInformeGenerado) store.registrarInformeGenerado();
+    if (typeof store !== "undefined" && store.registrarInformeGenerado) store.registrarInformeGenerado(e);
     if (alTerminarUno) alTerminarUno();
   }
 }

@@ -2885,7 +2885,7 @@ async function descargarColegioFusionado(colegio, lista, btn) {
         usados.set(nombre.toLowerCase(), veces + 1);
         if (veces > 0) nombre = nombre.replace(/\.pdf$/, `_${veces + 1}.pdf`);
         carpeta.file(nombre, blob);
-        c.store.registrarInformeGenerado();
+        c.store.registrarInformeGenerado(e);
         numerados.push(e);
         hechos++;
         btn.textContent = `Generando ${hechos}/${total}…`;
@@ -3115,7 +3115,7 @@ function cablearVistaPdf() {
     if (!vistaPdf.blob || !vistaPdf.estudiante) return;
     const c = cfg();
     descargarArchivo(vistaPdf.blob, c.nombreArchivoIndividual(vistaPdf.estudiante));
-    c.store.registrarInformeGenerado();
+    c.store.registrarInformeGenerado(vistaPdf.estudiante);
     mostrarToast("Informe descargado");
   });
   document.getElementById("vp-pestana").addEventListener("click", () => {
@@ -3324,7 +3324,11 @@ function renderEstadisticas() {
   const c = cfg();
   const todos = c.store.listar();
   document.getElementById("stat-total").textContent = todos.length;
-  document.getElementById("stat-informes").textContent = c.store.contadorInformes;
+  // cada estudiante cuenta una vez, aunque su informe se haya descargado varias veces
+  const conInforme = todos.filter((e) => e.informeDescargado).length;
+  const desde = new Date(c.store.fechaInformesDesde());
+  document.getElementById("stat-informes").textContent = conInforme;
+  document.getElementById("stat-informes-sub").textContent = `de ${todos.length} · se anota desde el ${String(desde.getDate()).padStart(2, "0")}-${String(desde.getMonth() + 1).padStart(2, "0")}-${desde.getFullYear()}`;
 
   const conArea = todos.filter((e) => c.calcularAreas(e.puntajes).length > 0).length;
   const sinArea = todos.length - conArea;
