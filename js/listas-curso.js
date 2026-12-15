@@ -35,6 +35,8 @@
     editando: null, // id del alumno que se está editando en la fila de ingreso
     pendiente: null, // aviso que espera un segundo Enter: { firma, texto }
     deshacer: [], // copias de los alumnos de la lista antes de cada cambio (por sesión)
+    sub: "ingresar", // subpestaña: "ingresar" o "guardados"
+    editarCarpetas: false, // «Cursos guardados»: nombres de colegios y cursos editables
   };
   let raiz = null;
 
@@ -60,7 +62,10 @@
 
   const listaActual = () => est.datos.listas.find((l) => l.id === est.datos.actual) || null;
 
+  const vacia = (l) => !l.guardada && !l.alumnos.length && !String(l.colegio || "").trim();
+
   function crearLista(base) {
+    est.datos.listas = est.datos.listas.filter((x) => !vacia(x));
     const l = {
       id: nuevoId(),
       colegio: base ? base.colegio : "",
@@ -97,8 +102,13 @@
     if (!s) return { texto: "", valido: true, vacio: true };
     if (!L()) return { texto: s, valido: true };
     const r = L().leerRut(s);
-    return { texto: r.vacio ? s : L().formatearRutPaes(r.rut), valido: r.valido, vacio: r.vacio };
+    return { texto: r.vacio ? s : L().formatearRutPaes(r.rut), valido: r.valido, vacio: r.vacio, esperado: dvEsperado(r) };
   }
+  // dígito verificador que corresponde a los números del RUT (módulo 11), si el cuerpo tiene forma de RUT
+  function dvEsperado(r) {
+    return r && /^\d{6,8}$/.test(r.cuerpo || "") && L() ? L().dvDeRut(r.cuerpo) : "";
+  }
+  const dvDe = (rut) => (L() ? dvEsperado(L().leerRut(rut)) : "");
   function limpiarCorreo(t) {
     return String(t || "").replace(/\s+/g, "").toLowerCase();
   }
@@ -133,23 +143,34 @@
     return [l.colegio || "Sin colegio", curso || "sin curso", l.anio].filter(Boolean).join(" · ");
   }
 
+  const guardadas = () => est.datos.listas.filter((l) => l.guardada);
+  const borradores = () => est.datos.listas.filter((l) => !l.guardada && !vacia(l));
+
+  function htmlSubpestanas() {
+    const b = (id, texto) => `<button type="button" class="${est.sub === id ? "" : "secundario "}lc-sub" data-lc="sub" data-sub="${id}">${texto}</button>`;
+    return `<div class="lc-subpestanas">${b("ingresar", "✍️ Ingresar lista")}${b("guardados", `📁 Cursos guardados${guardadas().length ? " (" + guardadas().length + ")" : ""}`)}</div>`;
+  }
+
   function pintar() {
     if (!raiz) return;
+    if (est.sub === "guardados") {
+      raiz.innerHTML = htmlSubpestanas() + htmlGuardados();
+      return;
+    }
     let l = listaActual();
-    if (!l) l = est.datos.listas.length ? (est.datos.actual = est.datos.listas[est.datos.listas.length - 1].id, listaActual()) : crearLista();
-    const listas = est.datos.listas.slice().sort((a, b) => (b.actualizada || "").localeCompare(a.actualizada || ""));
-    raiz.innerHTML = `
+    if (!l) l = crearLista();
+    raiz.innerHTML = `${htmlSubpestanas()}
       <div class="tarjeta lc-cabecera">
         <div>
           <h2>📋 Generación de listas de curso</h2>
-          <p class="ayuda" style="margin:4px 0 0;">Traspasa la lista de un curso solo con el teclado: <kbd>Tab</kbd> pasa al campo siguiente y <kbd>Enter</kbd> agrega al alumno y vuelve al primer campo. Todo queda guardado en este computador.</p>
+          <p class="ayuda" style="margin:4px 0 0;">Traspasa la lista de un curso solo con el teclado: <kbd>Tab</kbd> pasa al campo siguiente y <kbd>Enter</kbd> agrega al alumno y vuelve al primer campo.</p>
+          <p class="lc-estado ${l.guardada ? "ok" : ""}">${l.guardada ? `✔ Guardada en «Cursos guardados» · lo que cambies se guarda solo` : `Borrador: se respalda solo en este computador. Cuando termines, presiona «💾 Guardar lista».`}</p>
         </div>
         <div class="lc-listas">
-          <label for="lc-elegir">Lista</label>
-          <select id="lc-elegir">${listas.map((x) => `<option value="${esc(x.id)}" ${x.id === l.id ? "selected" : ""}>${esc(nombreLista(x))} (${x.alumnos.length})</option>`).join("")}</select>
-          <button type="button" class="chico" data-lc="nueva">➕ Nueva lista</button>
+          ${l.guardada ? `<button type="button" class="chico secundario" data-lc="sub" data-sub="guardados">📁 Ver en Cursos guardados</button>` : `<button type="button" class="lc-guardar" data-lc="guardar">💾 Guardar lista</button>`}
+          <button type="button" class="chico secundario" data-lc="nueva">➕ Nueva lista</button>
           <button type="button" class="chico secundario" data-lc="nueva-igual" title="Nueva lista con el mismo colegio, curso y campos (por ejemplo, para la letra siguiente)">➕ Otra letra del mismo curso</button>
-          <button type="button" class="chico secundario lc-peligro" data-lc="eliminar-lista">🗑 Eliminar lista</button>
+          <button type="button" class="chico secundario lc-peligro" data-lc="eliminar-lista" data-id="${esc(l.id)}">🗑 Eliminar lista</button>
         </div>
       </div>
 
@@ -175,7 +196,8 @@
       </div>
 
       <div class="tarjeta lc-descargas">
-        <h3 class="lc-paso" style="margin:0;"><span>4</span> Descargar</h3>
+        <h3 class="lc-paso" style="margin:0;"><span>4</span> Guardar y descargar</h3>
+        ${l.guardada ? "" : `<button type="button" class="lc-guardar" data-lc="guardar">💾 Guardar lista</button>`}
         <button type="button" data-lc="excel">⬇ Excel</button>
         <button type="button" data-lc="pdf">📄 PDF</button>
         <button type="button" class="secundario chico" data-lc="ordenar" title="Ordena la lista por nombre, de la A a la Z">🔤 Ordenar A–Z</button>
@@ -183,6 +205,160 @@
       </div>`;
     pintarTabla(!!l.colegio);
     if (!l.colegio) raiz.querySelector("#lc-colegio").focus({ preventScroll: true });
+  }
+
+  // ------------------------------------------------------------ cursos guardados
+
+  const normTexto = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  // orden de los niveles: 1° a 8° Básico, después 1° a 4° Medio; lo que no se reconoce, al final
+  function pesoNivel(curso) {
+    const m = String(curso || "").match(/([1-8])\s*(?:°|º|ro|do|to|vo|mo|ero)?\s*(medio|b[aá]sico)?/i);
+    if (!m) return 99;
+    const n = Number(m[1]);
+    const medio = m[2] ? /medio/i.test(m[2]) : n <= 4;
+    return medio ? 10 + n : n;
+  }
+  function ordenarListas(listas) {
+    return listas.slice().sort((a, b) => pesoNivel(a.curso) - pesoNivel(b.curso) || String(a.curso).localeCompare(String(b.curso), "es") || String(a.letra || "").localeCompare(String(b.letra || ""), "es") || String(b.anio || "").localeCompare(String(a.anio || "")));
+  }
+  function porColegio(listas) {
+    const mapa = new Map();
+    listas.forEach((l) => {
+      const k = normTexto(l.colegio) || "~";
+      if (!mapa.has(k)) mapa.set(k, { colegio: String(l.colegio || "").trim() || "Sin colegio", listas: [] });
+      mapa.get(k).listas.push(l);
+    });
+    return Array.from(mapa.values()).sort((a, b) => a.colegio.localeCompare(b.colegio, "es"));
+  }
+  const fechaCorta = (iso) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    return `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
+  };
+
+  function htmlFilaLista(l) {
+    const curso = [l.curso, l.letra].filter(Boolean).join(" ") || "Sin curso";
+    const datos = `${esc(l.anio || "")}${l.anio ? " · " : ""}${l.alumnos.length} ${l.alumnos.length === 1 ? "alumno" : "alumnos"} · ${camposActivos(l).map((c) => esc(c.titulo)).join(", ")}${l.guardadaEn ? " · guardada el " + fechaCorta(l.guardadaEn) : ""}`;
+    const malos = l.campos.rut ? l.alumnos.filter((a) => a.rut && a.rutValido === false).length : 0;
+    if (est.editarCarpetas && l.guardada) {
+      return `<div class="lc-fila-lista editando" data-fila="${esc(l.id)}">
+        <div class="lc-ren-curso"><input type="text" data-ren="curso" value="${esc(l.curso || "")}" list="lc-cursos" placeholder="Curso" /><input type="text" data-ren="letra" value="${esc(l.letra || "")}" maxlength="3" placeholder="Letra" class="lc-corto" /><input type="text" data-ren="anio" value="${esc(l.anio || "")}" maxlength="9" placeholder="Año" class="lc-corto" /></div>
+        <small>${l.alumnos.length} ${l.alumnos.length === 1 ? "alumno" : "alumnos"}</small>
+        <div class="lc-fila-botones"><button type="button" class="chico" data-lc="ren-curso" data-id="${esc(l.id)}">Guardar</button></div></div>`;
+    }
+    return `<div class="lc-fila-lista"><div><b>${esc(curso)}</b><small>${datos}${malos ? ` · <span class="lc-malos">⚠ ${malos} RUT por revisar</span>` : ""}</small></div>
+      <div class="lc-fila-botones">
+        <button type="button" class="chico" data-lc="abrir" data-id="${esc(l.id)}">${l.guardada ? "✏️ Abrir" : "▶️ Seguir"}</button>
+        <button type="button" class="chico secundario" data-lc="excel" data-id="${esc(l.id)}">⬇ Excel</button>
+        <button type="button" class="chico secundario" data-lc="pdf" data-id="${esc(l.id)}">📄 PDF</button>
+        <button type="button" class="chico secundario lc-peligro" data-lc="eliminar-lista" data-id="${esc(l.id)}" title="Eliminar esta lista">🗑</button>
+      </div></div>`;
+  }
+
+  function htmlGuardados() {
+    const grupos = porColegio(guardadas());
+    const pend = borradores();
+    let h = `<div class="tarjeta lc-cabecera"><div><h2>📁 Cursos guardados</h2>
+        <p class="ayuda" style="margin:4px 0 0;">Ordenados por colegio y, dentro de cada uno, por nivel (básica y después media) y letra.</p></div>
+        <div class="lc-listas">${grupos.length ? `<button type="button" class="chico ${est.editarCarpetas ? "" : "secundario"}" data-lc="editar-carpetas">${est.editarCarpetas ? "✔ Terminar de editar" : "🗂 Editar carpetas"}</button>` : ""}<button type="button" class="chico" data-lc="nueva">➕ Nueva lista</button></div></div>`;
+    if (est.editarCarpetas) h += `<div class="tarjeta lc-nota-editar">🗂 <b>Editar carpetas:</b> corrige el nombre de un colegio (cambia en todas sus listas) o el curso, la letra y el año de cada lista. Si le pones a un colegio el nombre de otro, sus listas quedan juntas en una sola carpeta.</div>`;
+    if (pend.length) {
+      h += `<div class="tarjeta lc-borradores"><h3 class="lc-paso" style="margin:0 0 6px;">📝 Listas sin guardar <small>· ${pend.length}</small></h3>
+        <p class="ayuda" style="margin:0 0 8px;">Quedaron a medias o no se guardaron. Sigue con ellas y presiona «💾 Guardar lista» al terminar.</p>
+        ${pend.map((l) => `<div class="lc-borrador-colegio">${esc(l.colegio || "Sin colegio")}</div>${htmlFilaLista(l)}`).join("")}</div>`;
+    }
+    if (!grupos.length) return h + `<div class="tarjeta"><p class="ayuda" style="margin:0;">Aún no hay listas guardadas. En «✍️ Ingresar lista», cuando termines un curso, presiona «💾 Guardar lista».</p></div>`;
+    grupos.forEach((g) => {
+      const total = g.listas.reduce((n, l) => n + l.alumnos.length, 0);
+      // al editar, la cabecera no es plegable (un espacio escrito en el nombre no debe cerrar la carpeta)
+      const [abre, cierra, cabA, cabC] = est.editarCarpetas ? ['<div class="tarjeta lc-colegio">', "</div>", '<div class="lc-colegio-cab">', "</div>"] : ['<details class="tarjeta lc-colegio" open>', "</details>", "<summary>", "</summary>"];
+      h += `${abre}${cabA}${
+        est.editarCarpetas
+          ? `<span class="lc-ren-colegio" data-colegio="${esc(g.colegio)}">🏫 <input type="text" data-ren="colegio" value="${esc(g.colegio)}" list="lc-colegios" /><button type="button" class="chico" data-lc="ren-colegio" data-colegio="${esc(g.colegio)}">Guardar nombre</button></span>`
+          : `<span class="lc-colegio-nombre">🏫 ${esc(g.colegio)}</span>`
+      }<span class="lc-colegio-datos">${g.listas.length} ${g.listas.length === 1 ? "curso" : "cursos"} · ${total} ${total === 1 ? "alumno" : "alumnos"}</span>${cabC}
+        ${ordenarListas(g.listas).map(htmlFilaLista).join("")}${cierra}`;
+    });
+    return h + `<datalist id="lc-colegios">${colegiosConocidos().map((c) => `<option value="${esc(c)}"></option>`).join("")}</datalist><datalist id="lc-cursos">${CURSOS_SUGERIDOS.map((c) => `<option value="${esc(c)}"></option>`).join("")}</datalist>`;
+  }
+
+  // misma lista: mismo colegio, curso, letra y año
+  const claveCurso = (l) => [normTexto(l.colegio), pesoNivel(l.curso) === 99 ? normTexto(l.curso) : pesoNivel(l.curso), normTexto(l.letra), normTexto(l.anio)].join("|");
+  const cuerpoRut = (rut) => (rut && L() ? L().leerRut(rut).cuerpo : "");
+
+  function guardarLista() {
+    const l = listaActual();
+    if (!l) return;
+    const falta = [];
+    if (!String(l.colegio || "").trim()) falta.push("el colegio");
+    if (!String(l.curso || "").trim()) falta.push("el curso");
+    if (!l.alumnos.length) falta.push("al menos un alumno");
+    if (falta.length) {
+      toast("Para guardar falta " + falta.join(", ").replace(/, ([^,]*)$/, " y $1"));
+      const campo = !String(l.colegio || "").trim() ? "#lc-colegio" : !String(l.curso || "").trim() ? "#lc-curso" : "[data-alumno]";
+      const el = raiz.querySelector(campo);
+      if (el) el.focus();
+      return;
+    }
+    const hacer = () => {
+      l.guardada = true;
+      l.guardadaEn = new Date().toISOString();
+      l.colegio = String(l.colegio).trim();
+      l.curso = String(l.curso).trim();
+      guardar();
+      pintar();
+      toast(`Lista guardada: ${nombreLista(l)} (${l.alumnos.length} alumnos)`);
+    };
+    const igual = est.datos.listas.find((x) => x !== l && x.guardada && claveCurso(x) === claveCurso(l));
+    if (igual && typeof elegirOpcion === "function") {
+      elegirOpcion({
+        titulo: "Ya hay una lista guardada de este curso",
+        texto: `<p>En «Cursos guardados» ya está <b>${esc(nombreLista(igual))}</b>, con ${igual.alumnos.length} alumnos.</p><p>Puedes juntar esta lista con esa (los alumnos con un RUT que ya está no se repiten) o guardarla aparte.</p>`,
+        opciones: [
+          { texto: "Guardarla aparte", clase: "secundario", accion: hacer },
+          { texto: "🔗 Juntar con la guardada", accion: () => juntarListas(igual, l) },
+        ],
+      });
+    } else hacer();
+  }
+
+  // pasa los alumnos de «origen» a «destino» sin repetir RUT (el nombre igual no basta para decir que es el mismo)
+  function juntarListas(destino, origen) {
+    const ruts = new Set(destino.alumnos.map((a) => cuerpoRut(a.rut)).filter(Boolean));
+    let nuevos = 0, repetidos = 0;
+    origen.alumnos.forEach((a) => {
+      const c = cuerpoRut(a.rut);
+      if (c && ruts.has(c)) return repetidos++;
+      if (c) ruts.add(c);
+      destino.alumnos.push(Object.assign({}, a, { id: nuevoId() }));
+      nuevos++;
+    });
+    Object.keys(origen.campos).forEach((k) => origen.campos[k] && (destino.campos[k] = true));
+    destino.actualizada = new Date().toISOString();
+    est.datos.listas = est.datos.listas.filter((x) => x !== origen);
+    est.datos.actual = destino.id;
+    est.deshacer = est.deshacer.filter((p) => p.listaId !== origen.id);
+    guardar();
+    pintar();
+    toast(`Listas juntas: ${nuevos === 1 ? "se agregó 1 alumno" : `se agregaron ${nuevos} alumnos`}${repetidos ? ` y ${repetidos === 1 ? "1 ya estaba" : repetidos + " ya estaban"} (mismo RUT)` : ""}`);
+  }
+
+  function renombrarColegio(anterior, nuevo) {
+    nuevo = String(nuevo || "").replace(/\s+/g, " ").trim();
+    if (!nuevo) return toast("El nombre del colegio no puede quedar vacío");
+    // si ya existe un colegio con ese nombre (sin fijarse en tildes ni mayúsculas), se usa su forma escrita
+    const otro = est.datos.listas.find((l) => normTexto(l.colegio) === normTexto(nuevo) && normTexto(l.colegio) !== normTexto(anterior));
+    const final = otro ? otro.colegio : nuevo;
+    let n = 0;
+    est.datos.listas.forEach((l) => {
+      if (normTexto(l.colegio) === normTexto(anterior)) {
+        l.colegio = final;
+        n++;
+      }
+    });
+    guardar();
+    pintar();
+    toast(otro ? `Las listas de «${anterior}» quedaron juntas con «${final}»` : `Colegio renombrado en ${n} ${n === 1 ? "lista" : "listas"}`);
   }
 
   // solo la tabla y la fila de ingreso (así lo escrito en «Datos del curso» no pierde el foco)
@@ -204,7 +380,7 @@
       .map((a, i) => {
         if (ed && a.id === ed.id) return "";
         const dudoso = a.rut && l.campos.rut && a.rutValido === false;
-        return `<tr class="${a.id === est.ultimo ? "lc-nueva" : ""}"><td class="lc-n">${i + 1}</td>${campos.map((c) => `<td class="${c.id === "rut" && dudoso ? "lc-dudoso" : ""}" ${c.id === "rut" && dudoso ? 'title="El dígito verificador de este RUT no calza"' : ""}>${esc(a[c.id] || "")}</td>`).join("")}
+        return `<tr class="${a.id === est.ultimo ? "lc-nueva" : ""}"><td class="lc-n">${i + 1}</td>${campos.map((c) => (c.id === "rut" && dudoso ? `<td class="lc-dudoso" title="Con esos números el dígito verificador debería ser ${esc(dvDe(a.rut) || "otro")}: revisa si hay un número mal escrito">${esc(a.rut)} <small>${dvDe(a.rut) ? "debería ser -" + esc(dvDe(a.rut)) : "RUT incompleto"}</small></td>` : `<td>${esc(a[c.id] || "")}</td>`)).join("")}
           <td class="lc-acc"><button type="button" class="secundario mini" data-lc="editar" data-id="${esc(a.id)}" title="Editar" tabindex="-1">✏️</button><button type="button" class="secundario mini lc-peligro" data-lc="quitar" data-id="${esc(a.id)}" title="Quitar de la lista" tabindex="-1">🗑</button></td></tr>`;
       })
       .join("");
@@ -239,7 +415,7 @@
   function pintarConteo() {
     const el = document.getElementById("conteo-modulo-listas");
     if (!el) return;
-    const n = est.datos.listas.filter((l) => l.alumnos.length).length;
+    const n = est.datos.listas.filter((l) => l.guardada).length;
     el.textContent = n ? `${n} ${n === 1 ? "lista" : "listas"}` : "";
   }
 
@@ -271,7 +447,7 @@
     // avisos que se saltan con un segundo Enter (sin tocar nada)
     const avisos = [];
     if (l.campos.nombre && !a.nombre) avisos.push("Falta el nombre.");
-    if (rut && !rut.vacio && !rut.valido) avisos.push(`El RUT ${a.rut} no es válido (el dígito verificador no calza).`);
+    if (rut && !rut.vacio && !rut.valido) avisos.push(rut.esperado ? `El RUT ${a.rut} no calza: con esos números el dígito verificador debería ser ${rut.esperado}. Revisa si hay un número mal escrito (en el RUT o en la lista original).` : `El RUT ${a.rut} no tiene la forma de un RUT (faltan o sobran números).`);
     if (rut && !rut.vacio && L()) {
       const cuerpo = L().leerRut(a.rut).cuerpo;
       const otro = l.alumnos.find((x) => x.id !== est.editando && x.rut && L().leerRut(x.rut).cuerpo === cuerpo);
@@ -353,8 +529,8 @@
     return true;
   }
 
-  function descargarExcel() {
-    const l = listaActual();
+  function descargarExcel(id) {
+    const l = id ? est.datos.listas.find((x) => x.id === id) : listaActual();
     if (!l || !puedeDescargar(l)) return;
     if (typeof XLSX === "undefined") return toast("No se pudo cargar la librería de Excel");
     const s = filasDeSalida(l);
@@ -367,8 +543,8 @@
     toast("Lista descargada en Excel");
   }
 
-  function descargarPdf() {
-    const l = listaActual();
+  function descargarPdf(id) {
+    const l = id ? est.datos.listas.find((x) => x.id === id) : listaActual();
     if (!l || !puedeDescargar(l)) return;
     if (!global.jspdf) return toast("No se pudo cargar la librería de PDF");
     const s = filasDeSalida(l);
@@ -501,20 +677,29 @@
         pintarTabla(true);
         toast("Lista ordenada de la A a la Z");
         break;
-      case "nueva":
+      case "nueva": {
+        const quedaBorrador = l && !l.guardada && l.alumnos.length;
         crearLista();
+        est.sub = "ingresar";
         pintar();
         raiz.querySelector("#lc-colegio").focus();
+        if (quedaBorrador) toast("La lista anterior (sin guardar) quedó en «Cursos guardados» › Listas sin guardar");
         break;
-      case "nueva-igual":
+      }
+      case "nueva-igual": {
+        const quedaBorrador = l && !l.guardada && l.alumnos.length;
         crearLista(l);
         pintar();
         raiz.querySelector("#lc-letra").focus();
+        if (quedaBorrador) toast("La lista anterior (sin guardar) quedó en «Cursos guardados» › Listas sin guardar");
         break;
+      }
       case "eliminar-lista": {
+        const l = est.datos.listas.find((x) => x.id === b.dataset.id) || listaActual();
+        if (!l) return;
         const quitar = () => {
           est.datos.listas = est.datos.listas.filter((x) => x.id !== l.id);
-          est.datos.actual = null;
+          if (est.datos.actual === l.id) est.datos.actual = null;
           est.deshacer = est.deshacer.filter((p) => p.listaId !== l.id);
           guardar();
           pintar();
@@ -527,11 +712,55 @@
         break;
       }
       case "excel":
-        descargarExcel();
+        descargarExcel(b.dataset.id);
         break;
       case "pdf":
-        descargarPdf();
+        descargarPdf(b.dataset.id);
         break;
+      case "guardar":
+        guardarLista();
+        break;
+      case "sub":
+        est.sub = b.dataset.sub;
+        est.editando = null;
+        est.pendiente = null;
+        pintar();
+        global.scrollTo({ top: 0 });
+        break;
+      case "abrir":
+        est.datos.actual = b.dataset.id;
+        est.sub = "ingresar";
+        est.editando = null;
+        est.pendiente = null;
+        est.deshacer = [];
+        guardar();
+        pintar();
+        global.scrollTo({ top: 0 });
+        break;
+      case "editar-carpetas":
+        est.editarCarpetas = !est.editarCarpetas;
+        pintar();
+        break;
+      case "ren-colegio": {
+        const caja = b.closest(".lc-ren-colegio");
+        renombrarColegio(b.dataset.colegio, caja.querySelector('[data-ren="colegio"]').value);
+        break;
+      }
+      case "ren-curso": {
+        const x = est.datos.listas.find((y) => y.id === b.dataset.id);
+        const fila = b.closest("[data-fila]");
+        if (!x || !fila) return;
+        const v = (k) => String(fila.querySelector(`[data-ren="${k}"]`).value || "").replace(/\s+/g, " ").trim();
+        if (!v("curso")) return toast("El curso no puede quedar vacío");
+        x.curso = v("curso");
+        x.letra = v("letra").toUpperCase();
+        x.anio = v("anio");
+        x.actualizada = new Date().toISOString();
+        guardar();
+        pintar();
+        toast(`Curso actualizado: ${nombreLista(x)}`);
+        break;
+      }
     }
   }
 
@@ -591,6 +820,13 @@
           raiz.querySelector("[data-alumno]").focus();
         }
       }
+      return;
+    }
+    // Enter al editar carpetas: guarda ese nombre o ese curso
+    if (t.dataset.ren && ev.key === "Enter") {
+      ev.preventDefault();
+      const b = (t.closest(".lc-ren-colegio") || t.closest("[data-fila]")).querySelector("[data-lc]");
+      if (b) b.click();
       return;
     }
     // Enter en «Datos del curso»: pasa al campo siguiente y, desde el último, a la fila de alumnos

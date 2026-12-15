@@ -818,11 +818,24 @@ guardado en este computador, aparte de los tests y de los Ensayos PAES.
      +56 9 1234 5678.
    - Si el RUT no es válido, ya está en la lista, falta el nombre o el correo parece
      incompleto, la app avisa en naranjo: corrígelo, o presiona Enter otra vez para
-     agregarlo igual.
+     agregarlo igual. Cuando el dígito verificador no calza, dice cuál debería ser
+     con esos números (por ejemplo "debería ser -4"): casi siempre hay un número
+     mal escrito en el RUT o en la lista original.
    - ✏️ edita a un alumno en la misma fila (Enter guarda, Esc cancela) y 🗑 lo quita.
      "↩ Deshacer" vuelve atrás el último cambio. "🔤 Ordenar A–Z" ordena por nombre.
-4. Descargar: Excel o PDF, con el nombre "4to B Colegio Lista de curso 2026". El
-   formato es simple por ahora y se ajustará al formato definitivo.
+4. Guardar y descargar: "💾 Guardar lista" (pide colegio, curso y al menos un
+   alumno) la deja en "Cursos guardados"; desde ahí, lo que cambies se guarda solo.
+   Si ya hay una lista guardada del mismo colegio, curso, letra y año, pregunta si
+   juntarlas (los alumnos con un RUT que ya está no se repiten) o guardarla aparte.
+   Excel o PDF bajan con el nombre "4to B Colegio Lista de curso 2026". El formato
+   es simple por ahora y se ajustará al formato definitivo.
 
-Arriba se elige la lista con la que trabajas, "➕ Nueva lista", "➕ Otra letra del
-mismo curso" (copia colegio, curso y campos) o "🗑 Eliminar lista".
+Arriba hay dos subpestañas:
+- "✍️ Ingresar lista": la lista que estás escribiendo, con "➕ Nueva lista", "➕ Otra
+  letra del mismo curso" (copia colegio, curso y campos) y "🗑 Eliminar lista".
+- "📁 Cursos guardados": las listas guardadas, por colegio y, dentro de cada uno,
+  por nivel (básica y después media) y letra. Cada una se puede abrir para seguir
+  editándola, descargar en Excel o PDF, o eliminar. Arriba aparecen las "Listas sin
+  guardar" (a medias), para seguir con ellas. "🗂 Editar carpetas" permite corregir
+  el nombre de un colegio (cambia en todas sus listas; si le pones el nombre de otro
+  colegio, quedan juntas) y el curso, la letra y el año de cada lista (Enter guarda).
