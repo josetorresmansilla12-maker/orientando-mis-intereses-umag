@@ -798,3 +798,31 @@ de la tabla, queda "sin tabla": la app no recorta ni inventa un puntaje.
 
 Los estudiantes de la lista que no tienen hoja aparecen como "No rindieron". No es
 un error y no entran en las estadísticas.
+
+
+LISTAS DE CURSO (traspaso rápido de listas)
+===========================================
+Arriba, elige "📋 Listas de curso". Sirve para traspasar a mano las listas de los
+colegios (nombre y apellido, RUT, correo y teléfono) solo con el teclado. Todo queda
+guardado en este computador, aparte de los tests y de los Ensayos PAES.
+
+1. Datos del curso: colegio, curso, letra (opcional) y año o generación. Enter pasa
+   al campo siguiente y, desde el último, a la fila de alumnos.
+2. Campos de cada alumno: marca solo los que vas a usar (por ejemplo, nombre y RUT).
+   La fila de ingreso y las descargas muestran solo esos campos.
+3. Alumnos: escribe en la fila de abajo.
+   - Tab: campo siguiente. Enter: agrega al alumno, limpia la fila y vuelve al
+     nombre. Esc: limpia la fila.
+   - El nombre escrito todo en minúsculas o mayúsculas queda como "Ana Pérez Soto";
+     el RUT queda como 12.345.678-9; el correo en minúsculas; el celular como
+     +56 9 1234 5678.
+   - Si el RUT no es válido, ya está en la lista, falta el nombre o el correo parece
+     incompleto, la app avisa en naranjo: corrígelo, o presiona Enter otra vez para
+     agregarlo igual.
+   - ✏️ edita a un alumno en la misma fila (Enter guarda, Esc cancela) y 🗑 lo quita.
+     "↩ Deshacer" vuelve atrás el último cambio. "🔤 Ordenar A–Z" ordena por nombre.
+4. Descargar: Excel o PDF, con el nombre "4to B Colegio Lista de curso 2026". El
+   formato es simple por ahora y se ajustará al formato definitivo.
+
+Arriba se elige la lista con la que trabajas, "➕ Nueva lista", "➕ Otra letra del
+mismo curso" (copia colegio, curso y campos) o "🗑 Eliminar lista".

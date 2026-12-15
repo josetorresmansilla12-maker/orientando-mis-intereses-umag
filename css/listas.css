@@ -1,0 +1,67 @@
+/* =====================================================================
+   Listas de curso (js/listas-curso.js): traspaso rápido de listas
+   ===================================================================== */
+#modulo-listas { display: none; }
+body.modulo-listas #modulo-listas { display: block; }
+body.modulo-listas .tabs,
+body.modulo-listas main > .panel,
+body.modulo-listas main > .aviso-test-activo,
+body.modulo-listas #modulo-paes,
+body.modulo-listas #paes-acciones-barra,
+body.modulo-listas .topbar-acciones { display: none !important; }
+
+#modulo-listas { --lc: #5b3b8c; --lc-oscuro: #402a63; --lc-fondo: #f4f1fa; }
+#modulo-listas h2 { margin: 0; color: var(--lc-oscuro); }
+#modulo-listas kbd { display: inline-block; border: 1px solid #cfc8de; border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; font-size: 12px; font-family: inherit; background: white; color: #3b3450; }
+#modulo-listas button.lc-peligro { color: #b3261e; border-color: #e6b3ae; }
+#modulo-listas button.lc-peligro:hover { background: #fdecea; }
+#modulo-listas button.mini { padding: 3px 8px; font-size: 13px; line-height: 1.2; min-width: 30px; }
+
+.lc-cabecera { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; justify-content: space-between; }
+.lc-cabecera > div:first-child { flex: 1 1 360px; }
+.lc-listas { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lc-listas label { margin: 0 4px 0 0; font-weight: 600; }
+.lc-listas select { width: auto; max-width: 340px; }
+
+.lc-paso { display: flex; align-items: center; gap: 8px; font-size: 15.5px; margin: 0 0 10px; color: #2e2a3b; }
+.lc-paso > span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--lc); color: white; font-size: 13px; }
+.lc-paso small { font-weight: 500; color: var(--texto-suave); font-size: 13px; }
+
+.lc-datos-curso { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(140px, 1fr) 90px 130px; gap: 10px; }
+.lc-datos-curso label { font-weight: 600; }
+.lc-datos-curso small { font-weight: 400; color: var(--texto-suave); }
+.lc-campos { display: flex; flex-wrap: wrap; gap: 8px; }
+.lc-chip { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 7px 14px; border: 2px solid #d9d2ea; border-radius: 999px; cursor: pointer; font-weight: 600; color: #4a4460; background: white; user-select: none; }
+.lc-chip input { width: auto; margin: 0; accent-color: var(--lc); }
+.lc-chip.activo { border-color: var(--lc); background: var(--lc-fondo); color: var(--lc-oscuro); }
+
+.lc-scroll { overflow-x: auto; }
+.lc-tabla { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+.lc-tabla th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--texto-suave); padding: 6px 8px; border-bottom: 2px solid #e6e1f0; }
+.lc-tabla td { padding: 5px 8px; border-bottom: 1px solid #efeaf7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-tabla td.lc-n { color: var(--texto-suave); text-align: right; font-variant-numeric: tabular-nums; }
+.lc-tabla td.lc-acc { text-align: right; white-space: nowrap; }
+.lc-tabla td.lc-acc button + button { margin-left: 4px; }
+.lc-tabla tbody tr:hover td { background: #faf9fd; }
+.lc-tabla tbody tr.lc-nueva td { animation: lc-brillo 1.6s ease-out; }
+@keyframes lc-brillo { from { background: #e4f6e7; } to { background: transparent; } }
+.lc-tabla td.lc-dudoso { color: #b25a00; font-weight: 600; }
+.lc-tabla td.lc-dudoso::after { content: " ⚠"; }
+.lc-tabla tfoot .lc-ingreso td { border-bottom: none; padding-top: 8px; background: var(--lc-fondo); }
+.lc-tabla tfoot .lc-ingreso td:first-child { border-radius: 10px 0 0 10px; }
+.lc-tabla tfoot .lc-ingreso td:last-child { border-radius: 0 10px 10px 0; }
+.lc-tabla tfoot .lc-ingreso.editando td { background: #fff6e0; }
+.lc-tabla tfoot input { width: 100%; padding: 8px 10px; font-size: 14.5px; border: 2px solid #d9d2ea; border-radius: 8px; background: white; }
+.lc-tabla tfoot input:focus { border-color: var(--lc); outline: none; box-shadow: 0 0 0 3px rgba(91, 59, 140, 0.15); }
+.lc-tabla tfoot tr:last-child td { border-bottom: none; padding: 2px 8px 0; white-space: normal; }
+.lc-mensaje { min-height: 18px; font-size: 13px; color: var(--texto-suave); }
+.lc-mensaje.alerta { color: #b25a00; font-weight: 600; }
+.lc-aviso { color: #b25a00; margin: 0; }
+.lc-teclas { margin: 8px 0 0; font-size: 12.5px; color: var(--texto-suave); }
+
+.lc-descargas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lc-descargas .lc-paso { margin-right: 8px !important; }
+
+@media (max-width: 760px) {
+  .lc-datos-curso { grid-template-columns: 1fr 1fr; }
+}
