@@ -489,19 +489,32 @@
   // ------------------------------------------------------------ salida (formato fácil de ajustar)
 
   // { titulo, datos: [[etiqueta, valor]], columnas: [títulos], filas: [[valores]] }
+  //   marcadas: índices de las filas con algo por revisar (RUT cuyo dígito verificador no calza);
+  //   si hay alguna, se agrega la columna «Observación» y una línea de aviso en los datos
   function filasDeSalida(l) {
     const campos = camposActivos(l);
+    const obs = l.alumnos.map((a) => {
+      if (!l.campos.rut || !a.rut || a.rutValido !== false) return "";
+      const dv = dvDe(a.rut);
+      return dv ? `Revisar RUT: debería terminar en -${dv}` : "Revisar RUT: números de más o de menos";
+    });
+    const nObs = obs.filter(Boolean).length;
+    const datos = [
+      ["Colegio", l.colegio || ""],
+      ["Curso", [l.curso, l.letra].filter(Boolean).join(" ")],
+      ["Año", l.anio || ""],
+      ["Total de alumnos", String(l.alumnos.length)],
+    ];
+    if (nObs) datos.push(["Por revisar", `${nObs} ${nObs === 1 ? "RUT cuyo dígito verificador no calza con sus números" : "RUT cuyos dígitos verificadores no calzan con sus números"} (ver «Observación»)`]);
     return {
       titulo: "Lista de curso",
-      datos: [
-        ["Colegio", l.colegio || ""],
-        ["Curso", [l.curso, l.letra].filter(Boolean).join(" ")],
-        ["Año", l.anio || ""],
-        ["Total de alumnos", String(l.alumnos.length)],
-      ],
-      columnas: ["N°"].concat(campos.map((c) => c.titulo)),
-      anchos: [5].concat(campos.map((c) => c.ancho)),
-      filas: l.alumnos.map((a, i) => [i + 1].concat(campos.map((c) => a[c.id] || ""))),
+      datos,
+      columnas: ["N°"].concat(campos.map((c) => c.titulo), nObs ? ["Observación"] : []),
+      anchos: [5].concat(campos.map((c) => c.ancho), nObs ? [30] : []),
+      filas: l.alumnos.map((a, i) => [i + 1].concat(campos.map((c) => a[c.id] || ""), nObs ? [obs[i]] : [])),
+      marcadas: new Set(obs.map((o, i) => (o ? i : -1)).filter((i) => i >= 0)),
+      colRut: campos.findIndex((c) => c.id === "rut") + 1,
+      colObs: nObs ? campos.length + 1 : -1,
     };
   }
 
@@ -583,6 +596,8 @@
     let y = 88;
     pdf.setTextColor(40, 36, 56);
     s.datos.forEach(([k, v]) => {
+      const aviso = k === "Por revisar";
+      pdf.setTextColor(...(aviso ? [178, 90, 0] : [40, 36, 56]));
       pdf.setFont("helvetica", "bold");
       pdf.setFontSize(11);
       pdf.text(k + ":", M, y);
@@ -590,6 +605,7 @@
       pdf.text(String(v || "—"), M + 110, y);
       y += 16;
     });
+    pdf.setTextColor(40, 36, 56);
     y = cabeceraTabla(y + 8);
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(10);
@@ -600,12 +616,20 @@
         pdf.setFont("helvetica", "normal");
         pdf.setFontSize(10);
       }
-      if (n % 2) {
-        pdf.setFillColor(244, 241, 250);
+      const marcada = s.marcadas.has(n);
+      if (marcada || n % 2) {
+        pdf.setFillColor(...(marcada ? [255, 243, 224] : [244, 241, 250]));
         pdf.rect(M, y, ancho, alto, "F");
       }
-      pdf.setTextColor(40, 36, 56);
-      f.forEach((v, i) => pdf.text(recortar(v, anchoCol(i)), xs[i] + 4, y + 13.5));
+      f.forEach((v, i) => {
+        const naranjo = marcada && (i === s.colRut || i === s.colObs);
+        pdf.setTextColor(...(naranjo ? [178, 90, 0] : [40, 36, 56]));
+        pdf.setFont("helvetica", naranjo ? "bold" : "normal");
+        pdf.setFontSize(i === s.colObs ? 8.5 : 10);
+        pdf.text(recortar(v, anchoCol(i)), xs[i] + 4, y + 13.5);
+      });
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(10);
       pdf.setDrawColor(225, 220, 235);
       pdf.line(M, y + alto, M + ancho, y + alto);
       y += alto;

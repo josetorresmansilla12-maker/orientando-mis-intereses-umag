@@ -829,6 +829,10 @@ guardado en este computador, aparte de los tests y de los Ensayos PAES.
    juntarlas (los alumnos con un RUT que ya está no se repiten) o guardarla aparte.
    Excel o PDF bajan con el nombre "4to B Colegio Lista de curso 2026". El formato
    es simple por ahora y se ajustará al formato definitivo.
+   Si hay RUT cuyo dígito verificador no calza, el Excel y el PDF lo dicen arriba
+   ("Por revisar: N RUT…") y agregan la columna "Observación" con lo que debería
+   ser (por ejemplo "Revisar RUT: debería terminar en -4"); en el PDF esa fila va
+   en naranjo. Si todos los RUT calzan, esa columna no aparece.
 
 Arriba hay dos subpestañas:
 - "✍️ Ingresar lista": la lista que estás escribiendo, con "➕ Nueva lista", "➕ Otra
